@@ -518,13 +518,11 @@ export class RiveCanvasComponent implements AfterViewInit {
           this.logger.warn(
             'No animation source provided (src, buffer, or riveFile)',
           );
-          this.#ngZone.run(() =>
-            this.loadError.emit(
-              new RiveLoadError({
-                message: 'No animation source provided',
-                code: RiveErrorCode.NoSource,
-              }),
-            ),
+          this.emitError(
+            new RiveLoadError({
+              message: 'No animation source provided',
+              code: RiveErrorCode.NoSource,
+            }),
           );
           return;
         }
@@ -593,7 +591,10 @@ export class RiveCanvasComponent implements AfterViewInit {
             try {
               rive.cleanup();
             } catch (cleanupError) {
-              this.logger.warn('Error during stale Rive cleanup:', cleanupError);
+              this.logger.warn(
+                'Error during stale Rive cleanup:',
+                cleanupError,
+              );
             }
             return;
           }
@@ -620,26 +621,22 @@ export class RiveCanvasComponent implements AfterViewInit {
               return;
             }
             this.logger.error('Failed to initialize Rive instance:', error);
-            this.#ngZone.run(() =>
-              this.loadError.emit(
-                new RiveLoadError({
-                  message: 'Failed to initialize Rive instance',
-                  code: RiveErrorCode.InvalidFormat,
-                  cause: error instanceof Error ? error : undefined,
-                }),
-              ),
+            this.emitError(
+              new RiveLoadError({
+                message: 'Failed to initialize Rive instance',
+                code: RiveErrorCode.InvalidFormat,
+                cause: error instanceof Error ? error : undefined,
+              }),
             );
           });
       } catch (error) {
         this.logger.error('Failed to initialize Rive instance:', error);
-        this.#ngZone.run(() =>
-          this.loadError.emit(
-            new RiveLoadError({
-              message: 'Failed to initialize Rive instance',
-              code: RiveErrorCode.InvalidFormat,
-              cause: error instanceof Error ? error : undefined,
-            }),
-          ),
+        this.emitError(
+          new RiveLoadError({
+            message: 'Failed to initialize Rive instance',
+            code: RiveErrorCode.InvalidFormat,
+            cause: error instanceof Error ? error : undefined,
+          }),
         );
       }
     });
@@ -835,7 +832,7 @@ export class RiveCanvasComponent implements AfterViewInit {
       const error = validateInput(this.#rive!, stateMachineName, inputName);
       if (error) {
         this.logger.warn(error.message);
-        this.#ngZone.run(() => this.loadError.emit(error));
+        this.emitError(error);
         return;
       }
 
@@ -859,7 +856,7 @@ export class RiveCanvasComponent implements AfterViewInit {
       const error = validateInput(this.#rive!, stateMachineName, triggerName);
       if (error) {
         this.logger.warn(error.message);
-        this.#ngZone.run(() => this.loadError.emit(error));
+        this.emitError(error);
         return;
       }
 
@@ -913,16 +910,9 @@ export class RiveCanvasComponent implements AfterViewInit {
         this.logger.debug(`Text run "${textRunName}" set to "${textRunValue}"`);
       } catch (error) {
         this.logger.warn(`Failed to set text run "${textRunName}":`, error);
-        this.#ngZone.run(() =>
-          this.loadError.emit(
-            new RiveValidationError(
-              formatErrorMessage(RiveErrorCode.TextRunNotFound, {
-                name: textRunName,
-              }),
-              RiveErrorCode.TextRunNotFound,
-            ),
-          ),
-        );
+        this.emitValidationError(RiveErrorCode.TextRunNotFound, {
+          name: textRunName,
+        });
       }
     });
   }
@@ -972,16 +962,9 @@ export class RiveCanvasComponent implements AfterViewInit {
           `Failed to set text run "${textRunName}" at path "${path}":`,
           error,
         );
-        this.#ngZone.run(() =>
-          this.loadError.emit(
-            new RiveValidationError(
-              formatErrorMessage(RiveErrorCode.TextRunNotFound, {
-                name: textRunName,
-              }),
-              RiveErrorCode.TextRunNotFound,
-            ),
-          ),
-        );
+        this.emitValidationError(RiveErrorCode.TextRunNotFound, {
+          name: textRunName,
+        });
       }
     });
   }
@@ -1015,17 +998,12 @@ export class RiveCanvasComponent implements AfterViewInit {
       this.withLocalMutation(path, () => {
         const resolved = this.resolveViewModelProperty(vmi, path);
         if (!resolved) {
-          this.logger.warn(`Data binding property "${path}" not found in ViewModel`);
-          this.#ngZone.run(() =>
-            this.loadError.emit(
-              new RiveValidationError(
-                formatErrorMessage(RiveErrorCode.DataBindingPropertyNotFound, {
-                  path,
-                }),
-                RiveErrorCode.DataBindingPropertyNotFound,
-              ),
-            ),
+          this.logger.warn(
+            `Data binding property "${path}" not found in ViewModel`,
           );
+          this.emitValidationError(RiveErrorCode.DataBindingPropertyNotFound, {
+            path,
+          });
           return;
         }
         this.tryApplyBinding(path, value, resolved);
@@ -1089,16 +1067,9 @@ export class RiveCanvasComponent implements AfterViewInit {
         this.logger.debug(`ViewModel trigger "${path}" fired`);
       } else {
         this.logger.warn(`ViewModel trigger "${path}" not found`);
-        this.#ngZone.run(() =>
-          this.loadError.emit(
-            new RiveValidationError(
-              formatErrorMessage(RiveErrorCode.DataBindingPropertyNotFound, {
-                path,
-              }),
-              RiveErrorCode.DataBindingPropertyNotFound,
-            ),
-          ),
-        );
+        this.emitValidationError(RiveErrorCode.DataBindingPropertyNotFound, {
+          path,
+        });
       }
     });
   }
@@ -1129,32 +1100,29 @@ export class RiveCanvasComponent implements AfterViewInit {
         const colorProp = vmi.color(path);
         if (!colorProp) {
           this.logger.warn(`Color property "${path}" not found in ViewModel`);
-          this.#ngZone.run(() =>
-            this.loadError.emit(
-              new RiveValidationError(
-                formatErrorMessage(RiveErrorCode.DataBindingPropertyNotFound, {
-                  path,
-                }),
-                RiveErrorCode.DataBindingPropertyNotFound,
-              ),
-            ),
-          );
+          this.emitValidationError(RiveErrorCode.DataBindingPropertyNotFound, {
+            path,
+          });
           return;
         }
 
         try {
           const parsedColor = parseRiveColor(color);
-          colorProp.rgba(parsedColor.r, parsedColor.g, parsedColor.b, parsedColor.a);
+          colorProp.rgba(
+            parsedColor.r,
+            parsedColor.g,
+            parsedColor.b,
+            parsedColor.a,
+          );
           this.logger.debug(`Color "${path}" set to:`, parsedColor);
         } catch (error) {
           this.logger.warn(`Failed to set color "${path}":`, error);
-          this.#ngZone.run(() =>
-            this.loadError.emit(
-              new RiveValidationError(
-                `Failed to parse color value for "${path}": ${error instanceof Error ? error.message : String(error)}`,
-                RiveErrorCode.DataBindingTypeMismatch,
-              ),
-            ),
+          this.emitValidationError(
+            RiveErrorCode.DataBindingTypeMismatch,
+            {},
+            {
+              message: `Failed to parse color value for "${path}": ${error instanceof Error ? error.message : String(error)}`,
+            },
           );
         }
       });
@@ -1212,14 +1180,15 @@ export class RiveCanvasComponent implements AfterViewInit {
 
     // Validate opacity range
     if (opacity < 0 || opacity > 1) {
-      this.logger.warn(`Invalid opacity value ${opacity}: must be between 0.0 and 1.0`);
-      this.#ngZone.run(() =>
-        this.loadError.emit(
-          new RiveValidationError(
-            `Invalid opacity value for "${path}": ${opacity}. Expected value between 0.0 and 1.0.`,
-            RiveErrorCode.DataBindingTypeMismatch,
-          ),
-        ),
+      this.logger.warn(
+        `Invalid opacity value ${opacity}: must be between 0.0 and 1.0`,
+      );
+      this.emitValidationError(
+        RiveErrorCode.DataBindingTypeMismatch,
+        {},
+        {
+          message: `Invalid opacity value for "${path}": ${opacity}. Expected value between 0.0 and 1.0.`,
+        },
       );
       return;
     }
@@ -1237,16 +1206,9 @@ export class RiveCanvasComponent implements AfterViewInit {
         const colorProp = vmi.color(path);
         if (!colorProp) {
           this.logger.warn(`Color property "${path}" not found in ViewModel`);
-          this.#ngZone.run(() =>
-            this.loadError.emit(
-              new RiveValidationError(
-                formatErrorMessage(RiveErrorCode.DataBindingPropertyNotFound, {
-                  path,
-                }),
-                RiveErrorCode.DataBindingPropertyNotFound,
-              ),
-            ),
-          );
+          this.emitValidationError(RiveErrorCode.DataBindingPropertyNotFound, {
+            path,
+          });
           return;
         }
 
@@ -1268,14 +1230,7 @@ export class RiveCanvasComponent implements AfterViewInit {
           this.logger.debug(`Text run "${name}" set to "${value}"`);
         } catch (error) {
           this.logger.warn(`Failed to set text run "${name}":`, error);
-          this.#ngZone.run(() =>
-            this.loadError.emit(
-              new RiveValidationError(
-                formatErrorMessage(RiveErrorCode.TextRunNotFound, { name }),
-                RiveErrorCode.TextRunNotFound,
-              ),
-            ),
-          );
+          this.emitValidationError(RiveErrorCode.TextRunNotFound, { name });
         }
       }
     });
@@ -1314,16 +1269,10 @@ export class RiveCanvasComponent implements AfterViewInit {
               `ViewModel "${viewModelName}" not found. Available ViewModels:`,
               this.getAvailableViewModelNames(),
             );
-            this.#ngZone.run(() =>
-              this.loadError.emit(
-                new RiveValidationError(
-                  formatErrorMessage(RiveErrorCode.ViewModelNotFound, {
-                    name: viewModelName,
-                  }),
-                  RiveErrorCode.ViewModelNotFound,
-                  this.getAvailableViewModelNames(),
-                ),
-              ),
+            this.emitValidationError(
+              RiveErrorCode.ViewModelNotFound,
+              { name: viewModelName },
+              { availableOptions: this.getAvailableViewModelNames() },
             );
             return;
           }
@@ -1333,7 +1282,9 @@ export class RiveCanvasComponent implements AfterViewInit {
 
         // If no ViewModel found (file doesn't use ViewModels), that's OK
         if (!viewModel) {
-          this.logger.debug('No ViewModel found in file (file may not use ViewModels)');
+          this.logger.debug(
+            'No ViewModel found in file (file may not use ViewModels)',
+          );
           return;
         }
 
@@ -1383,7 +1334,9 @@ export class RiveCanvasComponent implements AfterViewInit {
   /**
    * Get ViewModel property information for debug logging.
    */
-  private getViewModelPropertyInfo(vmi: ViewModelInstance): Record<string, string> {
+  private getViewModelPropertyInfo(
+    vmi: ViewModelInstance,
+  ): Record<string, string> {
     const info: Record<string, string> = {};
     try {
       const properties = vmi.properties;
@@ -1392,7 +1345,8 @@ export class RiveCanvasComponent implements AfterViewInit {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const propAny = prop as any;
         const propertyType = this.normalizeViewModelPropertyType(propAny?.type);
-        info[propAny.name || 'unknown'] = propertyType ?? (propAny.type || 'unknown');
+        info[propAny.name || 'unknown'] =
+          propertyType ?? (propAny.type || 'unknown');
       }
     } catch (error) {
       this.logger.warn('Failed to get ViewModel property info:', error);
@@ -1489,19 +1443,31 @@ export class RiveCanvasComponent implements AfterViewInit {
         }
       } else if (typeof propertyAny.subscribe === 'function') {
         const handler = propertyAny.subscribe(callback);
-        unsubscribe = this.buildUnsubscribeFromHandler(propertyAny, callback, handler);
+        unsubscribe = this.buildUnsubscribeFromHandler(
+          propertyAny,
+          callback,
+          handler,
+        );
       } else if (typeof propertyAny.addEventListener === 'function') {
         propertyAny.addEventListener('change', callback);
-        unsubscribe = () => propertyAny.removeEventListener?.('change', callback);
+        unsubscribe = () =>
+          propertyAny.removeEventListener?.('change', callback);
       } else if (typeof propertyAny.addListener === 'function') {
         propertyAny.addListener('change', callback);
         unsubscribe = () => propertyAny.removeListener?.('change', callback);
       } else if (typeof propertyAny.onChange === 'function') {
         const handler = propertyAny.onChange(callback);
-        unsubscribe = this.buildUnsubscribeFromHandler(propertyAny, callback, handler);
+        unsubscribe = this.buildUnsubscribeFromHandler(
+          propertyAny,
+          callback,
+          handler,
+        );
       }
     } catch (error) {
-      this.logger.warn(`Failed to subscribe to ViewModel property "${path}":`, error);
+      this.logger.warn(
+        `Failed to subscribe to ViewModel property "${path}":`,
+        error,
+      );
     }
 
     if (!unsubscribe) {
@@ -1523,11 +1489,21 @@ export class RiveCanvasComponent implements AfterViewInit {
       return handler as () => void;
     }
 
-    if (handler && typeof handler === 'object' && 'unsubscribe' in handler && typeof handler.unsubscribe === 'function') {
+    if (
+      handler &&
+      typeof handler === 'object' &&
+      'unsubscribe' in handler &&
+      typeof handler.unsubscribe === 'function'
+    ) {
       return () => (handler as { unsubscribe: () => void }).unsubscribe();
     }
 
-    if (handler && typeof handler === 'object' && 'dispose' in handler && typeof handler.dispose === 'function') {
+    if (
+      handler &&
+      typeof handler === 'object' &&
+      'dispose' in handler &&
+      typeof handler.dispose === 'function'
+    ) {
       return () => (handler as { dispose: () => void }).dispose();
     }
 
@@ -1627,7 +1603,9 @@ export class RiveCanvasComponent implements AfterViewInit {
     return undefined;
   }
 
-  private normalizeViewModelPropertyType(type: unknown): DataBindingPropertyType | null {
+  private normalizeViewModelPropertyType(
+    type: unknown,
+  ): DataBindingPropertyType | null {
     if (typeof type !== 'string') {
       return null;
     }
@@ -1669,23 +1647,41 @@ export class RiveCanvasComponent implements AfterViewInit {
     return null;
   }
 
+  /**
+   * Emit an error through `loadError` inside the Angular zone.
+   */
+  private emitError(error: Error): void {
+    this.#ngZone.run(() => this.loadError.emit(error));
+  }
+
+  /**
+   * Build and emit a RiveValidationError through `loadError`.
+   * Message is derived from the error code unless `options.message` is given.
+   */
+  private emitValidationError(
+    code: RiveErrorCode,
+    params: Record<string, string> = {},
+    options?: { message?: string; availableOptions?: string[] },
+  ): void {
+    this.emitError(
+      new RiveValidationError(
+        options?.message ?? formatErrorMessage(code, params),
+        code,
+        options?.availableOptions,
+      ),
+    );
+  }
+
   private emitDataBindingTypeMismatch(
     path: string,
     expectedType: DataBindingPropertyType,
     actualType: string,
   ): void {
-    this.#ngZone.run(() =>
-      this.loadError.emit(
-        new RiveValidationError(
-          formatErrorMessage(RiveErrorCode.DataBindingTypeMismatch, {
-            path,
-            expected: expectedType,
-            actual: actualType,
-          }),
-          RiveErrorCode.DataBindingTypeMismatch,
-        ),
-      ),
-    );
+    this.emitValidationError(RiveErrorCode.DataBindingTypeMismatch, {
+      path,
+      expected: expectedType,
+      actual: actualType,
+    });
   }
 
   private cleanupViewModelSubscriptions(): void {
@@ -1716,15 +1712,9 @@ export class RiveCanvasComponent implements AfterViewInit {
             this.logger.warn(
               `Data binding property "${path}" not found in ViewModel`,
             );
-            this.#ngZone.run(() =>
-              this.loadError.emit(
-                new RiveValidationError(
-                  formatErrorMessage(RiveErrorCode.DataBindingPropertyNotFound, {
-                    path,
-                  }),
-                  RiveErrorCode.DataBindingPropertyNotFound,
-                ),
-              ),
+            this.emitValidationError(
+              RiveErrorCode.DataBindingPropertyNotFound,
+              { path },
             );
             continue;
           }
@@ -1733,12 +1723,9 @@ export class RiveCanvasComponent implements AfterViewInit {
           this.withLocalMutation(path, () => {
             applied = this.tryApplyBinding(path, value, resolved);
           });
+          // tryApplyBinding already logs and reports the reason on failure
           if (applied) {
             this.logger.debug(`Data binding "${path}" set to:`, value);
-          } else {
-            this.logger.warn(
-              `Data binding property "${path}" has a type mismatch for value type ${typeof value}`,
-            );
           }
         } catch (error) {
           this.logger.warn(`Failed to set data binding "${path}":`, error);
@@ -1827,7 +1814,9 @@ export class RiveCanvasComponent implements AfterViewInit {
     }
 
     if (type === 'trigger') {
-      this.logger.warn(`Cannot set trigger property "${path}" via setDataBinding`);
+      this.logger.warn(
+        `Cannot set trigger property "${path}" via setDataBinding`,
+      );
       return false;
     }
 

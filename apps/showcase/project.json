@@ -8,7 +8,9 @@
   "targets": {
     "build": {
       "executor": "@angular/build:application",
-      "outputs": ["{options.outputPath}"],
+      "outputs": [
+        "{options.outputPath}"
+      ],
       "options": {
         "outputPath": "dist/apps/showcase",
         "browser": "apps/showcase/src/main.ts",
@@ -18,9 +20,21 @@
           {
             "glob": "**/*",
             "input": "apps/showcase/public"
+          },
+          {
+            "glob": "rive.wasm",
+            "input": "node_modules/@rive-app/canvas",
+            "output": "assets/rive/canvas"
+          },
+          {
+            "glob": "rive.wasm",
+            "input": "node_modules/@rive-app/webgl2",
+            "output": "assets/rive/webgl2"
           }
         ],
-        "styles": ["apps/showcase/src/styles.scss"]
+        "styles": [
+          "apps/showcase/src/styles.scss"
+        ]
       },
       "configurations": {
         "production": {
@@ -64,7 +78,9 @@
     },
     "test": {
       "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "outputs": [
+        "{workspaceRoot}/coverage/{projectRoot}"
+      ],
       "options": {
         "jestConfig": "apps/showcase/jest.config.cts",
         "tsConfig": "apps/showcase/tsconfig.spec.json"

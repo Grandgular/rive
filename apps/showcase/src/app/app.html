@@ -1,1 +1,57 @@
-<router-outlet></router-outlet>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" routerLink="/">
+      <span class="logo">R</span>
+      <span>
+        <strong>rive-angular</strong>
+        <small>Showcase</small>
+      </span>
+    </a>
+
+    <nav aria-label="Demos">
+      @for (item of nav; track item.path) {
+      <a
+        [routerLink]="item.path"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+      >
+        <span>{{ item.label }}</span>
+        <small>{{ item.hint }}</small>
+      </a>
+      }
+    </nav>
+
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Renderer">
+        <button
+          type="button"
+          [class.on]="rendererService.renderer() === 'webgl2'"
+          (click)="rendererService.set('webgl2')"
+        >
+          WebGL2
+        </button>
+        <button
+          type="button"
+          [class.on]="rendererService.renderer() === 'canvas'"
+          (click)="rendererService.set('canvas')"
+        >
+          Canvas2D
+        </button>
+      </div>
+      <button type="button" class="theme" (click)="cycleTheme()">
+        Theme: {{ theme() }}
+      </button>
+      <a
+        class="gh"
+        href="https://github.com/Grandgular/rive"
+        target="_blank"
+        rel="noopener"
+        >GitHub ↗</a
+      >
+    </div>
+  </aside>
+
+  <main class="main">
+    <router-outlet />
+  </main>
+</div>

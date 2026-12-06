@@ -7,7 +7,8 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { CanvasCell, Webgl2Cell } from './stress-cells';
+import { LOCAL_STARS } from '../core/demo-files';
+import { RiveStage } from '../shared/rive-stage.component';
 
 type Renderer = 'canvas' | 'webgl2';
 
@@ -41,18 +42,22 @@ interface StressResult {
 @Component({
   selector: 'app-stress',
   standalone: true,
-  imports: [CanvasCell, Webgl2Cell],
+  imports: [RiveStage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h3>Stress: {{ renderer() }} × {{ count() }} ({{ status() }})</h3>
     <div class="grid">
       @if (mounted()) {
         @for (i of items(); track i) {
-          @if (renderer() === 'canvas') {
-            <app-canvas-cell (loaded)="onCellLoaded()" />
-          } @else {
-            <app-webgl2-cell (loaded)="onCellLoaded()" />
-          }
+          <div class="cell">
+            <app-rive-stage
+              [renderer]="renderer()"
+              [src]="stars"
+              stateMachines="Default"
+              [useOffscreenRenderer]="renderer() === 'webgl2'"
+              (loaded)="onCellLoaded()"
+            />
+          </div>
         }
       }
     </div>
@@ -63,6 +68,10 @@ interface StressResult {
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
+    }
+    .cell {
+      width: 150px;
+      height: 50px;
     }
   `,
 })
@@ -79,6 +88,7 @@ export class StressComponent implements OnInit {
   protected readonly items = computed(() =>
     Array.from({ length: this.count() }, (_, i) => i),
   );
+  protected readonly stars = LOCAL_STARS;
   protected readonly mounted = signal(false);
   protected readonly status = signal('idle');
   protected readonly resultJson = signal('');

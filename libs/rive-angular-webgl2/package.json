@@ -1,6 +1,6 @@
 {
   "name": "@grandgular/rive-angular-webgl2",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Angular wrapper for Rive using the @rive-app/webgl2 runtime (Rive Renderer) — recommended for quality and performance.",
   "keywords": [
     "angular",

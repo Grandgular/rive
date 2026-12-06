@@ -33,7 +33,7 @@ export class App {
     {
       path: '/data-binding',
       label: 'Data binding',
-      hint: 'ViewModel, controlled inputs',
+      hint: 'Triggers, ViewModel, events',
     },
     { path: '/renderers', label: 'Renderers', hint: 'Canvas2D vs WebGL2' },
     {

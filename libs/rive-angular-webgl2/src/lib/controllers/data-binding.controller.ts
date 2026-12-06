@@ -40,7 +40,12 @@ export class RiveDataBindingController {
     this.#instance.asReadonly();
 
   readonly #viewModelSubscriptionDisposers = new Set<() => void>();
-  readonly #localMutationSuppressions = new Map<string, number>();
+  /**
+   * Last value written locally per path. Rive reports property changes
+   * asynchronously (next frame), so the matching callback is recognised as an
+   * echo by value rather than by a time window.
+   */
+  readonly #localValues = new Map<string, DataBindingValue>();
   /** viewModelName used for the last initialization (null = none yet) */
   #initializedViewModelName: string | undefined | null = null;
 
@@ -73,7 +78,7 @@ export class RiveDataBindingController {
    */
   public cleanup(): void {
     this.cleanupViewModelSubscriptions();
-    this.#localMutationSuppressions.clear();
+    this.#localValues.clear();
     this.#initializedViewModelName = null;
 
     const vmi = this.instance();
@@ -515,12 +520,10 @@ export class RiveDataBindingController {
     }
 
     const callback = (): void => {
-      if (this.shouldSuppressLocalMutation(path)) {
-        return;
-      }
-
       const value = this.readPropertyValue(propertyType, propertyAny);
       if (value === undefined) return;
+
+      if (this.shouldSuppressLocalMutation(path, value)) return;
 
       this.#ngZone.run(() => {
         this.#onChange({
@@ -641,37 +644,34 @@ export class RiveDataBindingController {
     return undefined;
   }
 
+  /**
+   * Run a local write and remember the value it produced, so the change
+   * callback Rive fires for it is not reported as an animation-side change.
+   */
   private withLocalMutation(path: string, fn: () => void): void {
-    const previous = this.#localMutationSuppressions.get(path) ?? 0;
-    this.#localMutationSuppressions.set(path, previous + 1);
+    fn();
 
-    try {
-      fn();
-    } finally {
-      setTimeout(() => {
-        const current = this.#localMutationSuppressions.get(path) ?? 0;
-        if (current <= 1) {
-          this.#localMutationSuppressions.delete(path);
-        } else {
-          this.#localMutationSuppressions.set(path, current - 1);
-        }
-      });
-    }
+    const vmi = this.instance();
+    const resolved = vmi ? this.resolveViewModelProperty(vmi, path) : null;
+    if (!resolved || resolved.type === 'trigger') return;
+
+    const value = this.readPropertyValue(resolved.type, resolved.accessor);
+    if (value !== undefined) this.#localValues.set(path, value);
   }
 
-  private shouldSuppressLocalMutation(path: string): boolean {
-    const current = this.#localMutationSuppressions.get(path);
-    if (current === undefined || current <= 0) {
-      return false;
-    }
+  /**
+   * True when `value` is the echo of a local write to `path` (consumed once).
+   * A different value means the animation changed it, so it is reported.
+   */
+  private shouldSuppressLocalMutation(
+    path: string,
+    value: DataBindingValue,
+  ): boolean {
+    if (!this.#localValues.has(path)) return false;
 
-    if (current <= 1) {
-      this.#localMutationSuppressions.delete(path);
-    } else {
-      this.#localMutationSuppressions.set(path, current - 1);
-    }
-
-    return true;
+    const local = this.#localValues.get(path);
+    this.#localValues.delete(path);
+    return JSON.stringify(local) === JSON.stringify(value);
   }
 
   private readPropertyValue(

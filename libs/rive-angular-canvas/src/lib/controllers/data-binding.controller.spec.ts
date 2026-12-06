@@ -190,6 +190,30 @@ describe('RiveDataBindingController', () => {
     expect(changes).toHaveLength(1);
   });
 
+  it('does not echo a local change that Rive reports asynchronously', async () => {
+    controller.initialize(undefined);
+
+    controller.setDataBinding('score', 9);
+    // Rive reports property changes on the next frame, after any sync window
+    await new Promise((r) => setTimeout(r, 20));
+    listeners['score']();
+
+    expect(changes).toHaveLength(0);
+  });
+
+  it('still reports a different value from the animation after a local change', async () => {
+    controller.initialize(undefined);
+
+    controller.setDataBinding('score', 9);
+    await new Promise((r) => setTimeout(r, 20));
+    numberProp.value = 3; // the animation overrides our value
+    listeners['score']();
+
+    expect(changes).toEqual([
+      { path: 'score', value: 3, propertyType: 'number' },
+    ]);
+  });
+
   it('releases the instance and resets state on cleanup', () => {
     controller.initialize(undefined);
 

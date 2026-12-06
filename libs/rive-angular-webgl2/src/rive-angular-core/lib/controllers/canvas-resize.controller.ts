@@ -35,9 +35,6 @@ export class CanvasResizeController {
     if (this.#observer) return;
 
     this.#observer = new ResizeObserver((entries) => {
-      // Cancel any pending resize frame
-      this.#cancelPending();
-
       for (const entry of entries) {
         const { width, height } = entry.contentRect;
 
@@ -65,6 +62,9 @@ export class CanvasResizeController {
   }
 
   #schedule(width: number, height: number): void {
+    // Only the latest size matters: replace any pending frame
+    this.#cancelPending();
+
     this.#rafId = requestAnimationFrame(() => {
       this.#rafId = null;
 

@@ -44,13 +44,21 @@ export class CanvasVisibilityController {
     );
   }
 
-  /** Stop observing and cancel any pending retest. */
+  /**
+   * Stop observing. If the observer had paused rendering, rendering resumes
+   * so disabling the feature never leaves an animation frozen.
+   */
   public stop(): void {
     this.#clearRetest();
 
     if (this.#started) {
       this.#started = false;
       this.#elementObserver.removeCallback(this.#canvas);
+    }
+
+    if (this.#pausedByObserver) {
+      this.#pausedByObserver = false;
+      this.#getRive()?.startRendering();
     }
   }
 

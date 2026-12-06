@@ -348,6 +348,16 @@ export class RiveCanvasComponent implements AfterViewInit {
       });
     });
 
+    // Effect to start/stop viewport-based rendering pause when the input changes
+    effect(() => {
+      const enabled = this.shouldUseIntersectionObserver();
+      untracked(() => {
+        if (!this.#visibility) return;
+        if (enabled) this.#visibility.start();
+        else this.#visibility.stop();
+      });
+    });
+
     // Auto cleanup on destroy
     this.#destroyRef.onDestroy(() => {
       this.loadRequestId++;

@@ -358,6 +358,24 @@ describe('RiveCanvasComponent', () => {
     expect(register).not.toHaveBeenCalled();
   });
 
+  it('should react when shouldUseIntersectionObserver changes after init', () => {
+    const elementObserver = TestBed.inject(ElementObserver);
+    const register = jest.spyOn(elementObserver, 'registerCallback');
+    const remove = jest.spyOn(elementObserver, 'removeCallback');
+
+    fixture.componentRef.setInput('src', 'test.riv');
+    fixture.detectChanges();
+    expect(register).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('shouldUseIntersectionObserver', false);
+    fixture.detectChanges();
+    expect(remove).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('shouldUseIntersectionObserver', true);
+    fixture.detectChanges();
+    expect(register).toHaveBeenCalledTimes(2);
+  });
+
   it('should cleanup Rive instance on destroy', () => {
     fixture.componentRef.setInput('src', 'test.riv');
     fixture.detectChanges();

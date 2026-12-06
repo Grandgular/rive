@@ -73,6 +73,17 @@ describe('CanvasResizeController', () => {
     expect(rive.resizeDrawingSurfaceToCanvas).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the pending resize when an unchanged size is reported', () => {
+    controller.start();
+
+    trigger(100, 50);
+    trigger(100, 50); // same size: must not cancel the pending frame
+    jest.advanceTimersByTime(20);
+
+    expect(canvas.width).toBe(200);
+    expect(rive.resizeDrawingSurfaceToCanvas).toHaveBeenCalledTimes(1);
+  });
+
   it('does not throw when no Rive instance is loaded', () => {
     controller = new CanvasResizeController({ canvas, getRive: () => null });
     controller.start();

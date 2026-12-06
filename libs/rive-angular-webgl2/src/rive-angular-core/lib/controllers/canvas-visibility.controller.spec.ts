@@ -76,12 +76,22 @@ describe('CanvasVisibilityController', () => {
     expect(rive.startRendering).not.toHaveBeenCalled();
   });
 
-  it('stop() unregisters from the element observer', () => {
+  it('stop() unregisters and resumes rendering it had paused', () => {
     controller.start();
+    emit(false);
 
     controller.stop();
 
     expect(observer.removeCallback).toHaveBeenCalledWith(canvas);
+    expect(rive.startRendering).toHaveBeenCalledTimes(1);
+  });
+
+  it('stop() does not touch rendering when it never paused it', () => {
+    controller.start();
+
+    controller.stop();
+
+    expect(rive.startRendering).not.toHaveBeenCalled();
   });
 
   it('stop() cancels a pending retest', () => {

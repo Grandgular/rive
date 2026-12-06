@@ -1,4 +1,8 @@
-import { RiveLoadError, RiveValidationError } from './rive-errors';
+import {
+  RiveLoadError,
+  RiveValidationError,
+  createValidationError,
+} from './rive-errors';
 import { RiveErrorCode } from '../utils/error-codes';
 
 describe('RiveLoadError', () => {
@@ -44,5 +48,28 @@ describe('RiveValidationError', () => {
     expect(error.availableOptions).toEqual(['Option1', 'Option2']);
     expect(error.suggestion).toBe('Try Option1');
     expect(error.name).toBe('RiveValidationError');
+  });
+});
+
+describe('createValidationError', () => {
+  it('should derive the message from the code and params', () => {
+    const error = createValidationError(RiveErrorCode.TextRunNotFound, {
+      name: 'title',
+    });
+
+    expect(error).toBeInstanceOf(RiveValidationError);
+    expect(error.code).toBe(RiveErrorCode.TextRunNotFound);
+    expect(error.message).toBe('Text run "title" not found');
+  });
+
+  it('should prefer a custom message and keep available options', () => {
+    const error = createValidationError(
+      RiveErrorCode.ViewModelNotFound,
+      { name: 'x' },
+      { message: 'custom', availableOptions: ['A', 'B'] },
+    );
+
+    expect(error.message).toBe('custom');
+    expect(error.availableOptions).toEqual(['A', 'B']);
   });
 });

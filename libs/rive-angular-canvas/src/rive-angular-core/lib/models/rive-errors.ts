@@ -1,4 +1,4 @@
-import { RiveErrorCode } from '../utils/error-codes';
+import { RiveErrorCode, formatErrorMessage } from '../utils/error-codes';
 
 /**
  * Options for constructing a RiveLoadError with detailed context.
@@ -59,4 +59,20 @@ export class RiveValidationError extends Error {
     super(message);
     this.name = 'RiveValidationError';
   }
+}
+
+/**
+ * Build a RiveValidationError for the given code.
+ * The message is derived from the code and params unless `options.message` is set.
+ */
+export function createValidationError(
+  code: RiveErrorCode,
+  params: Record<string, string> = {},
+  options?: { message?: string; availableOptions?: string[] },
+): RiveValidationError {
+  return new RiveValidationError(
+    options?.message ?? formatErrorMessage(code, params),
+    code,
+    options?.availableOptions,
+  );
 }

@@ -4,7 +4,9 @@
 
 This package is the **recommended** Rive web runtime for most projects: it uses the official [`@rive-app/webgl2`](https://www.npmjs.com/package/@rive-app/webgl2) peer (Rive Renderer) for strong rendering quality and performance. For the smaller **Canvas2D** runtime, see [`@grandgular/rive-angular-canvas`](https://www.npmjs.com/package/@grandgular/rive-angular-canvas) and Rive’s [Canvas vs WebGL2](https://rive.app/docs/runtimes/web/canvas-vs-webgl) guide.
 
-![Rive for Angular – interactive showcase (GIF)](./docs/rive-showcase.gif)
+![Rive for Angular – interactive showcase (GIF)](https://raw.githubusercontent.com/Grandgular/rive/main/libs/rive-angular-webgl2/docs/rive-showcase.gif)
+
+**[Try the live showcase →](https://grandgular.github.io/rive/)** (state machines, data binding, renderer comparison and a playground for your own `.riv` files).
 
 ## Install
 

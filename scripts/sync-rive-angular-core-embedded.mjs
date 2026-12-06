@@ -5,7 +5,7 @@
  * Run after changing shared code:
  *   node scripts/sync-rive-angular-core-embedded.mjs
  */
-import { cp, copyFile, rm } from 'node:fs/promises';
+import { cp, copyFile, mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -25,6 +25,7 @@ for (const t of targets) {
 const rendererSharedFiles = [
   'src/lib/components/index.ts',
   'src/lib/components/rive-canvas.component.ts',
+  'src/lib/controllers/data-binding.controller.ts',
   'src/lib/models/index.ts',
   'src/lib/models/rive.model.ts',
   'src/lib/services/index.ts',
@@ -38,7 +39,9 @@ const canvasRoot = join(root, 'libs/rive-angular-canvas');
 const webgl2Root = join(root, 'libs/rive-angular-webgl2');
 
 for (const file of rendererSharedFiles) {
-  await copyFile(join(canvasRoot, file), join(webgl2Root, file));
+  const dest = join(webgl2Root, file);
+  await mkdir(dirname(dest), { recursive: true });
+  await copyFile(join(canvasRoot, file), dest);
 }
 
 console.log(

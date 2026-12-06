@@ -7,6 +7,7 @@ Primary npm packages: [`@grandgular/rive-angular-webgl2`](https://www.npmjs.com/
 [![npm canvas](https://img.shields.io/npm/v/@grandgular/rive-angular-canvas.svg?label=canvas)](https://www.npmjs.com/package/@grandgular/rive-angular-canvas)
 [![Angular](https://img.shields.io/badge/Angular-18%2B-red)](https://angular.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Live showcase](https://img.shields.io/badge/showcase-live-5b45ff)](https://grandgular.github.io/rive/)
 
 Modern Angular wrapper for [Rive](https://rive.app) animations with reactive state management, built with Angular signals and zoneless architecture.
 
@@ -14,6 +15,19 @@ The public API follows [Semantic Versioning](https://semver.org/).
 
 **Why `2.0.0` for new package names?**  
 `@grandgular/rive-angular-webgl2` and `@grandgular/rive-angular-canvas` are **separate** npm packages (each has its own version line in the registry), but we ship them as **2.0.0** to mark one **product-level major**: the old single package **`@grandgular/rive-angular` is no longer built here**, you must **pick a renderer package** and **change import paths and peer dependencies** — that is a breaking change for consumers, even where the Angular component API stays the same. Details: [CHANGELOG](CHANGELOG.md) (section **2.0.0**) and [Migration from `@grandgular/rive-angular`](#migration-from-grandgularrive-angular) below.
+
+## Live showcase
+
+**[Open the showcase →](https://grandgular.github.io/rive/)**: interactive demos of playback and layout, state machines, data binding, a Canvas2D vs WebGL2 comparison with an on-device benchmark, and a **playground** where you can drop in your own `.riv` file (it never leaves your browser).
+
+Run it locally from this repository:
+
+```bash
+npm install
+npx nx serve showcase   # http://localhost:4200
+```
+
+Sample animations are official Rive files from the [Rive docs](https://rive.app/docs), loaded from Rive's CDN.
 
 ## Packages (WebGL2 vs Canvas)
 

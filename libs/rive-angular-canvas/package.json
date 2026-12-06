@@ -1,6 +1,6 @@
 {
   "name": "@grandgular/rive-angular-canvas",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Angular wrapper for Rive using the @rive-app/canvas (Canvas2D) runtime — smaller bundle, simpler graphics.",
   "keywords": [
     "angular",

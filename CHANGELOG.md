@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2026-12-07
+
+Applies to both `@grandgular/rive-angular-canvas` and `@grandgular/rive-angular-webgl2`. The public API is unchanged.
+
+### Fixed
+
+- **ViewModel initialized twice after load.** `bindViewModelInstance` ran again as soon as the animation finished loading, and the previous `ViewModelInstance` was never released when `viewModelName` changed. It now initializes once and cleans up the old instance on re-initialization.
+- **Local data binding writes echoed back as `dataBindingChange`.** Values set with `setDataBinding()`, `setColor()` or the `dataBindings` input were reported again as if the animation had changed them, because Rive delivers change callbacks on the next frame. Echoes are now recognized by value, and a different value from the animation is still reported.
+- **`NG0953` warning on destroy.** Rive fires `onStop` synchronously during `cleanup()`, after the component's outputs are destroyed. Callbacks are now ignored while the component is being destroyed.
+- **Console error `Could not find a View Model linked to Artboard`** for files without ViewModels. The ViewModel lookup is skipped when the file has none; requesting a named ViewModel from such a file still reports `ViewModelNotFound`.
+- **`shouldUseIntersectionObserver` ignored after init.** Changing the input now starts or stops viewport-based rendering pause, and turning it off resumes an animation that was paused off-screen.
+- **Lost resize.** A pending canvas resize could be cancelled when an unchanged size was reported next.
+- **Duplicate warning** logged for a data binding type mismatch.
+
+### Changed
+
+- **npm packages are much smaller**: the showcase GIF (1.4 MB) is no longer shipped. The tarball drops from 1.4 MB to about 62 kB, and the README image now loads from GitHub.
+- Internal refactor with no API changes: data binding, canvas resizing and viewport visibility moved out of `RiveCanvasComponent` into dedicated controllers (the component shrank from ~1850 to ~1000 lines), and validation errors are built through a shared helper.
+
+### Repository
+
+- **Showcase** rewritten as a multi-page demo: overview, playback and layout, state machines, data binding, a Canvas2D vs WebGL2 comparison with an on-device benchmark, and a playground that inspects any `.riv` file and builds controls for it. Both renderers load lazily and the WASM is self-hosted. Sample animations are official Rive files loaded from Rive's CDN and are not part of the repository.
+- Developer-only `/stress` route in the showcase for load and leak testing.
+- CI now fails when the embedded `rive-angular-core` sources are out of sync (`npm run sync:rive-angular-core`).
+- Spec `tsconfig` files resolve modules the way Angular 21 expects, so editors no longer report `TS2307` for `@angular/core/testing`.
+
 ## [2.0.0] - 2026-04-26
 
 ### Added

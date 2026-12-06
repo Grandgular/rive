@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RiveCanvasComponent } from './rive-canvas.component';
+import { ElementObserver } from '../utils';
 import {
   Rive,
   RiveFile,
@@ -331,6 +332,70 @@ describe('RiveCanvasComponent', () => {
     onLoadErrorCallback!();
   });
 
+  it('should register for viewport observation and unregister on destroy', () => {
+    const elementObserver = TestBed.inject(ElementObserver);
+    const register = jest.spyOn(elementObserver, 'registerCallback');
+    const remove = jest.spyOn(elementObserver, 'removeCallback');
+
+    fixture.componentRef.setInput('src', 'test.riv');
+    fixture.detectChanges();
+    expect(register).toHaveBeenCalledTimes(1);
+
+    fixture.destroy();
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not observe the viewport when shouldUseIntersectionObserver is false', () => {
+    const register = jest.spyOn(
+      TestBed.inject(ElementObserver),
+      'registerCallback',
+    );
+
+    fixture.componentRef.setInput('src', 'test.riv');
+    fixture.componentRef.setInput('shouldUseIntersectionObserver', false);
+    fixture.detectChanges();
+
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it('should react when shouldUseIntersectionObserver changes after init', () => {
+    const elementObserver = TestBed.inject(ElementObserver);
+    const register = jest.spyOn(elementObserver, 'registerCallback');
+    const remove = jest.spyOn(elementObserver, 'removeCallback');
+
+    fixture.componentRef.setInput('src', 'test.riv');
+    fixture.detectChanges();
+    expect(register).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('shouldUseIntersectionObserver', false);
+    fixture.detectChanges();
+    expect(remove).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('shouldUseIntersectionObserver', true);
+    fixture.detectChanges();
+    expect(register).toHaveBeenCalledTimes(2);
+  });
+
+  it('should ignore Rive callbacks fired while being destroyed', () => {
+    let config: any;
+    (Rive as jest.MockedClass<typeof Rive>).mockImplementation((c: any) => {
+      config = c;
+      return mockRive;
+    });
+    // Rive calls onStop synchronously from cleanup()
+    mockRive.cleanup.mockImplementation(() => config.onStop());
+    const warn = jest
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+
+    fixture.componentRef.setInput('src', 'test.riv');
+    fixture.detectChanges();
+    fixture.destroy();
+
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('NG0953'));
+    warn.mockRestore();
+  });
+
   it('should cleanup Rive instance on destroy', () => {
     fixture.componentRef.setInput('src', 'test.riv');
     fixture.detectChanges();
@@ -487,7 +552,7 @@ describe('RiveCanvasComponent', () => {
       // Before load, instance is set but not ready
       setTimeout(() => {
         expect(component.riveInstance()).toBe(mockRive);
-        
+
         // After load, riveReady should emit
         component.riveReady.subscribe((rive) => {
           expect(rive).toBe(mockRive);
@@ -1023,9 +1088,11 @@ describe('RiveCanvasComponent', () => {
       it('should emit error for non-existent text run', (done) => {
         let onLoadCallback: (() => void) | undefined;
 
-        mockRive.setTextRunValue = jest.fn((textRunName: string, textRunValue: string) => {
-          throw new Error('Text run not found');
-        });
+        mockRive.setTextRunValue = jest.fn(
+          (textRunName: string, textRunValue: string) => {
+            throw new Error('Text run not found');
+          },
+        );
 
         (Rive as jest.MockedClass<typeof Rive>).mockImplementation(
           (config: any) => {
@@ -1324,7 +1391,10 @@ describe('RiveCanvasComponent', () => {
   describe('Data Binding (ViewModel)', () => {
     let onLoadCallback: (() => void) | undefined;
     let mockViewModelInstance: ReturnType<typeof createMockViewModelInstance>;
-    let mockViewModel: { name: string; instance: () => ReturnType<typeof createMockViewModelInstance> };
+    let mockViewModel: {
+      name: string;
+      instance: () => ReturnType<typeof createMockViewModelInstance>;
+    };
 
     beforeEach(() => {
       mockViewModelInstance = createMockViewModelInstance();
@@ -1466,9 +1536,9 @@ describe('RiveCanvasComponent', () => {
       setTimeout(() => {
         component.setDataBinding('score', 'invalid');
         setTimeout(() => {
-          expect(errors.some((error) => error.name === 'RiveValidationError')).toBe(
-            true,
-          );
+          expect(
+            errors.some((error) => error.name === 'RiveValidationError'),
+          ).toBe(true);
           done();
         }, 0);
       }, 0);
@@ -1485,7 +1555,9 @@ describe('RiveCanvasComponent', () => {
 
       const localViewModelInstance = {
         properties: [{ name: 'score', type: 'number' }],
-        number: jest.fn((path: string) => (path === 'score' ? trackedProperty : undefined)),
+        number: jest.fn((path: string) =>
+          path === 'score' ? trackedProperty : undefined,
+        ),
         string: jest.fn(),
         boolean: jest.fn(),
         color: jest.fn(),
@@ -1542,6 +1614,17 @@ describe('RiveCanvasComponent', () => {
       }, 0);
     });
 
+    it('should initialize ViewModel only once after load', () => {
+      fixture.componentRef.setInput('src', 'test.riv');
+      fixture.detectChanges();
+
+      onLoadCallback!();
+      // Flush effects that react to the isLoaded signal
+      fixture.detectChanges();
+
+      expect(mockRive.bindViewModelInstance).toHaveBeenCalledTimes(1);
+    });
+
     it('should reinitialize ViewModel when viewModelName changes', (done) => {
       const alternateVM = createMockViewModel();
       alternateVM.name = 'AlternateViewModel';
@@ -1564,7 +1647,9 @@ describe('RiveCanvasComponent', () => {
         fixture.detectChanges();
 
         setTimeout(() => {
-          expect(mockRive.viewModelByName).toHaveBeenCalledWith('AlternateViewModel');
+          expect(mockRive.viewModelByName).toHaveBeenCalledWith(
+            'AlternateViewModel',
+          );
           done();
         }, 0);
       }, 0);
@@ -1583,10 +1668,13 @@ describe('RiveCanvasComponent', () => {
         component.setColorOpacity('backgroundColor', 1.5);
 
         setTimeout(() => {
-          expect(errors.some((error) => 
-            error.name === 'RiveValidationError' && 
-            error.message.includes('opacity')
-          )).toBe(true);
+          expect(
+            errors.some(
+              (error) =>
+                error.name === 'RiveValidationError' &&
+                error.message.includes('opacity'),
+            ),
+          ).toBe(true);
           done();
         }, 0);
       }, 0);
@@ -1605,10 +1693,13 @@ describe('RiveCanvasComponent', () => {
         component.setDataBinding('nonExistentProperty', 42);
 
         setTimeout(() => {
-          expect(errors.some((error) => 
-            error.name === 'RiveValidationError' &&
-            error.message.includes('not found')
-          )).toBe(true);
+          expect(
+            errors.some(
+              (error) =>
+                error.name === 'RiveValidationError' &&
+                error.message.includes('not found'),
+            ),
+          ).toBe(true);
           done();
         }, 0);
       }, 0);
@@ -1627,9 +1718,9 @@ describe('RiveCanvasComponent', () => {
         component.setColor('backgroundColor', 'invalid-color');
 
         setTimeout(() => {
-          expect(errors.some((error) => 
-            error.name === 'RiveValidationError'
-          )).toBe(true);
+          expect(
+            errors.some((error) => error.name === 'RiveValidationError'),
+          ).toBe(true);
           done();
         }, 0);
       }, 0);

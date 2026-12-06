@@ -30,6 +30,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check embedded core is in sync
+        run: |
+          npm run sync:rive-angular-core
+          git diff --exit-code -- libs || (echo "::error::Embedded rive-angular-core / shared renderer sources are out of sync. Run 'npm run sync:rive-angular-core' and commit." && exit 1)
+
       - name: Lint library
         run: npm run lint:lib
 
@@ -38,6 +43,9 @@ jobs:
 
       - name: Build library
         run: npm run build:lib
+
+      - name: Build showcase
+        run: npx nx build showcase
 
       - name: Upload coverage to Codecov
         if: matrix.node-version == '20.x'

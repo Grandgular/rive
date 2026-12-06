@@ -39,6 +39,8 @@ import {
   validateInput,
   RiveErrorCode,
   createValidationError,
+  CanvasResizeController,
+  CanvasVisibilityController,
 } from '../utils';
 import { ensureRiveRuntimeReady } from '../utils/rive-runtime';
 import { RiveDataBindingController } from '../controllers/data-binding.controller';
@@ -250,15 +252,10 @@ export class RiveCanvasComponent implements AfterViewInit {
   // Private state
   #rive: Rive | null = null;
   private readonly logger: RiveLogger;
-  private resizeObserver: ResizeObserver | null = null;
   private isInitialized = false;
-  private isPausedByIntersectionObserver = false;
   readonly #dataBinding: RiveDataBindingController;
-  private retestIntersectionTimeoutId: ReturnType<typeof setTimeout> | null =
-    null;
-  private resizeRafId: number | null = null;
-  private lastWidth = 0;
-  private lastHeight = 0;
+  #resize: CanvasResizeController | null = null;
+  #visibility: CanvasVisibilityController | null = null;
   private loadRequestId = 0;
 
   constructor() {
@@ -355,150 +352,27 @@ export class RiveCanvasComponent implements AfterViewInit {
     this.#destroyRef.onDestroy(() => {
       this.loadRequestId++;
       this.cleanupRive();
-      this.disconnectResizeObserver();
-      this.disconnectIntersectionObserver();
+      this.#resize?.stop();
+      this.#visibility?.stop();
     });
   }
 
   public ngAfterViewInit(): void {
     if (isPlatformBrowser(this.#platformId)) {
       this.isInitialized = true;
-      this.setupResizeObserver();
-      this.setupIntersectionObserver();
-      this.loadAnimation();
-    }
-  }
-
-  /**
-   * Setup ResizeObserver for automatic canvas sizing with DPR support
-   */
-  private setupResizeObserver(): void {
-    const canvas = this.canvas().nativeElement;
-
-    this.resizeObserver = new ResizeObserver((entries) => {
-      // Cancel any pending resize frame
-      if (this.resizeRafId) {
-        cancelAnimationFrame(this.resizeRafId);
-      }
-
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect;
-
-        // Skip if dimensions haven't changed (prevents unnecessary updates)
-        if (width === this.lastWidth && height === this.lastHeight) {
-          continue;
-        }
-
-        this.lastWidth = width;
-        this.lastHeight = height;
-
-        // Defer resize to next animation frame to prevent excessive updates in Safari
-        this.resizeRafId = requestAnimationFrame(() => {
-          // Read current DPR to support monitor changes and zoom
-          const dpr = window.devicePixelRatio || 1;
-
-          // Set canvas size with device pixel ratio for sharp rendering
-          canvas.width = width * dpr;
-          canvas.height = height * dpr;
-
-          // Resize Rive instance if it exists
-          if (this.#rive) this.#rive.resizeDrawingSurfaceToCanvas();
-        });
-      }
-    });
-
-    this.resizeObserver.observe(canvas);
-  }
-
-  /**
-   * Disconnect ResizeObserver
-   */
-  private disconnectResizeObserver(): void {
-    if (this.resizeRafId) {
-      cancelAnimationFrame(this.resizeRafId);
-      this.resizeRafId = null;
-    }
-    if (this.resizeObserver) {
-      this.resizeObserver.disconnect();
-      this.resizeObserver = null;
-    }
-  }
-
-  /**
-   * Setup IntersectionObserver to stop rendering when canvas is not visible
-   */
-  private setupIntersectionObserver(): void {
-    if (!this.shouldUseIntersectionObserver()) return;
-
-    const canvas = this.canvas().nativeElement;
-
-    const onIntersectionChange = (entry: IntersectionObserverEntry): void => {
-      if (entry.isIntersecting) {
-        // Canvas is visible - start rendering
-        if (this.#rive) {
-          this.#rive.startRendering();
-        }
-        this.isPausedByIntersectionObserver = false;
-      } else {
-        // Canvas is not visible - stop rendering
-        if (this.#rive) {
-          this.#rive.stopRendering();
-        }
-        this.isPausedByIntersectionObserver = true;
-
-        // Workaround for Chrome bug with insertBefore
-        // Retest after 10ms if boundingClientRect.width is 0
-        if (this.retestIntersectionTimeoutId) {
-          clearTimeout(this.retestIntersectionTimeoutId);
-        }
-
-        if (entry.boundingClientRect.width === 0) {
-          this.retestIntersectionTimeoutId = setTimeout(() => {
-            this.retestIntersection();
-          }, 10);
-        }
-      }
-    };
-
-    this.#elementObserver.registerCallback(canvas, onIntersectionChange);
-  }
-
-  /**
-   * Retest intersection - workaround for Chrome bug
-   */
-  private retestIntersection(): void {
-    if (!this.isPausedByIntersectionObserver) return;
-
-    const canvas = this.canvas().nativeElement;
-    const rect = canvas.getBoundingClientRect();
-
-    const isIntersecting =
-      rect.width > 0 &&
-      rect.height > 0 &&
-      rect.top <
-        (window.innerHeight || document.documentElement.clientHeight) &&
-      rect.bottom > 0 &&
-      rect.left < (window.innerWidth || document.documentElement.clientWidth) &&
-      rect.right > 0;
-
-    if (isIntersecting && this.#rive) {
-      this.#rive.startRendering();
-      this.isPausedByIntersectionObserver = false;
-    }
-  }
-
-  /**
-   * Disconnect IntersectionObserver
-   */
-  private disconnectIntersectionObserver(): void {
-    if (this.retestIntersectionTimeoutId) {
-      clearTimeout(this.retestIntersectionTimeoutId);
-      this.retestIntersectionTimeoutId = null;
-    }
-
-    if (this.shouldUseIntersectionObserver()) {
       const canvas = this.canvas().nativeElement;
-      this.#elementObserver.removeCallback(canvas);
+      this.#resize = new CanvasResizeController({
+        canvas,
+        getRive: () => this.#rive,
+      });
+      this.#visibility = new CanvasVisibilityController({
+        canvas,
+        elementObserver: this.#elementObserver,
+        getRive: () => this.#rive,
+      });
+      this.#resize.start();
+      if (this.shouldUseIntersectionObserver()) this.#visibility.start();
+      this.loadAnimation();
     }
   }
 

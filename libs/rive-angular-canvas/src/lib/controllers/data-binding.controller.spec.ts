@@ -94,6 +94,29 @@ describe('RiveDataBindingController', () => {
     expect(controller.instance()).toBe(vmi);
   });
 
+  it('does not query ViewModels when the file has none', () => {
+    rive.viewModelCount = 0;
+
+    controller.initialize(undefined);
+
+    // Querying a file without ViewModels makes the Rive runtime log an error
+    expect(rive.defaultViewModel).not.toHaveBeenCalled();
+    expect(rive.bindViewModelInstance).not.toHaveBeenCalled();
+    expect(errors).toHaveLength(0);
+    expect(controller.instance()).toBeNull();
+  });
+
+  it('reports a missing named ViewModel when the file has none', () => {
+    rive.viewModelCount = 0;
+
+    controller.initialize('Main');
+
+    expect(rive.viewModelByName).not.toHaveBeenCalled();
+    const error = errors[0] as RiveValidationError;
+    expect(error.code).toBe(RiveErrorCode.ViewModelNotFound);
+    expect(error.availableOptions).toEqual([]);
+  });
+
   it('reports available ViewModels when the named one is missing', () => {
     controller.initialize('Nope');
 

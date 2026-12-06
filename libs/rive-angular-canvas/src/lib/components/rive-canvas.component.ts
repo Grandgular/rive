@@ -254,6 +254,7 @@ export class RiveCanvasComponent implements AfterViewInit {
   private readonly logger: RiveLogger;
   private isInitialized = false;
   readonly #dataBinding: RiveDataBindingController;
+  #destroyed = false;
   #resize: CanvasResizeController | null = null;
   #visibility: CanvasVisibilityController | null = null;
   private loadRequestId = 0;
@@ -360,6 +361,9 @@ export class RiveCanvasComponent implements AfterViewInit {
 
     // Auto cleanup on destroy
     this.#destroyRef.onDestroy(() => {
+      // Rive may fire callbacks (e.g. onStop) synchronously during cleanup();
+      // emitting on already-destroyed outputs triggers NG0953.
+      this.#destroyed = true;
       this.loadRequestId++;
       this.cleanupRive();
       this.#resize?.stop();
@@ -603,6 +607,7 @@ export class RiveCanvasComponent implements AfterViewInit {
   }
 
   private onPlay(): void {
+    if (this.#destroyed) return;
     this.#ngZone.run(() => {
       this.#isPlaying.set(true);
       this.#isPaused.set(false);
@@ -611,6 +616,7 @@ export class RiveCanvasComponent implements AfterViewInit {
   }
 
   private onPause(): void {
+    if (this.#destroyed) return;
     this.#ngZone.run(() => {
       this.#isPlaying.set(false);
       this.#isPaused.set(true);
@@ -619,6 +625,7 @@ export class RiveCanvasComponent implements AfterViewInit {
   }
 
   private onStop(): void {
+    if (this.#destroyed) return;
     this.#ngZone.run(() => {
       this.#isPlaying.set(false);
       this.#isPaused.set(false);
@@ -627,6 +634,7 @@ export class RiveCanvasComponent implements AfterViewInit {
   }
 
   private onLoop(event: RiveEvent): void {
+    if (this.#destroyed) return;
     this.#ngZone.run(() => {
       this.animationLoop.emit(event);
     });
@@ -636,14 +644,17 @@ export class RiveCanvasComponent implements AfterViewInit {
    * Forwarded from Rive `onAdvance`; kept outside the Angular zone intentionally.
    */
   private onAdvance(event: RiveEvent): void {
+    if (this.#destroyed) return;
     this.animationAdvance.emit(event);
   }
 
   private onStateChange(event: RiveEvent): void {
+    if (this.#destroyed) return;
     this.#ngZone.run(() => this.stateChange.emit(event));
   }
 
   private onRiveEvent(event: RiveEvent): void {
+    if (this.#destroyed) return;
     this.#ngZone.run(() => this.riveEvent.emit(event));
   }
 

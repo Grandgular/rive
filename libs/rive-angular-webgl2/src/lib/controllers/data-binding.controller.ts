@@ -347,6 +347,26 @@ export class RiveDataBindingController {
           }
         }
 
+        // Files without ViewModels: querying them makes the Rive runtime log an
+        // error to the console, so bail out early. A named ViewModel can't exist.
+        if (rive.viewModelCount === 0) {
+          if (viewModelName) {
+            this.logger.warn(
+              `ViewModel "${viewModelName}" not found. File has no ViewModels.`,
+            );
+            this.emitValidationError(
+              RiveErrorCode.ViewModelNotFound,
+              { name: viewModelName },
+              { availableOptions: [] },
+            );
+          } else {
+            this.logger.debug(
+              'No ViewModel found in file (file may not use ViewModels)',
+            );
+          }
+          return;
+        }
+
         let viewModel;
 
         // Get ViewModel by name or use default

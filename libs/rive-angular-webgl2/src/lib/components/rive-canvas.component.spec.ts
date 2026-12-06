@@ -376,6 +376,26 @@ describe('RiveCanvasComponent', () => {
     expect(register).toHaveBeenCalledTimes(2);
   });
 
+  it('should ignore Rive callbacks fired while being destroyed', () => {
+    let config: any;
+    (Rive as jest.MockedClass<typeof Rive>).mockImplementation((c: any) => {
+      config = c;
+      return mockRive;
+    });
+    // Rive calls onStop synchronously from cleanup()
+    mockRive.cleanup.mockImplementation(() => config.onStop());
+    const warn = jest
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+
+    fixture.componentRef.setInput('src', 'test.riv');
+    fixture.detectChanges();
+    fixture.destroy();
+
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('NG0953'));
+    warn.mockRestore();
+  });
+
   it('should cleanup Rive instance on destroy', () => {
     fixture.componentRef.setInput('src', 'test.riv');
     fixture.detectChanges();

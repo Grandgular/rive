@@ -260,6 +260,8 @@ export class RiveCanvasComponent implements AfterViewInit {
   private isPausedByIntersectionObserver = false;
   readonly #viewModelSubscriptionDisposers = new Set<() => void>();
   readonly #localMutationSuppressions = new Map<string, number>();
+  /** viewModelName used for the last ViewModel initialization (null = none yet) */
+  #initializedViewModelName: string | undefined | null = null;
   private retestIntersectionTimeoutId: ReturnType<typeof setTimeout> | null =
     null;
   private resizeRafId: number | null = null;
@@ -331,10 +333,15 @@ export class RiveCanvasComponent implements AfterViewInit {
 
     // Effect to reinitialize ViewModel when viewModelName changes after load
     effect(() => {
-      this.viewModelName();
+      const viewModelName = this.viewModelName();
       const isLoaded = this.#isLoaded();
       untracked(() => {
-        if (isLoaded && this.#rive) {
+        // onLoad() already initializes the ViewModel; only react to name changes
+        if (
+          isLoaded &&
+          this.#rive &&
+          viewModelName !== this.#initializedViewModelName
+        ) {
           this.initializeViewModel();
         }
       });
@@ -1284,6 +1291,19 @@ export class RiveCanvasComponent implements AfterViewInit {
     this.#ngZone.runOutsideAngular(() => {
       try {
         const viewModelName = this.viewModelName();
+        this.#initializedViewModelName = viewModelName;
+
+        // Release the previous instance when re-initializing (e.g. name change)
+        const previousVmi = this.#viewModelInstance();
+        if (previousVmi) {
+          this.cleanupViewModelSubscriptions();
+          try {
+            previousVmi.cleanup();
+          } catch (error) {
+            this.logger.warn('Error during ViewModel cleanup:', error);
+          }
+        }
+
         let viewModel;
 
         // Get ViewModel by name or use default
@@ -1820,6 +1840,7 @@ export class RiveCanvasComponent implements AfterViewInit {
   private cleanupRive(): void {
     this.cleanupViewModelSubscriptions();
     this.#localMutationSuppressions.clear();
+    this.#initializedViewModelName = null;
 
     const vmi = this.#viewModelInstance();
     if (vmi) {

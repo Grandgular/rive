@@ -1542,6 +1542,17 @@ describe('RiveCanvasComponent', () => {
       }, 0);
     });
 
+    it('should initialize ViewModel only once after load', () => {
+      fixture.componentRef.setInput('src', 'test.riv');
+      fixture.detectChanges();
+
+      onLoadCallback!();
+      // Flush effects that react to the isLoaded signal
+      fixture.detectChanges();
+
+      expect(mockRive.bindViewModelInstance).toHaveBeenCalledTimes(1);
+    });
+
     it('should reinitialize ViewModel when viewModelName changes', (done) => {
       const alternateVM = createMockViewModel();
       alternateVM.name = 'AlternateViewModel';

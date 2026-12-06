@@ -6,6 +6,8 @@ This package is the **recommended** Rive web runtime for most projects: it uses 
 
 ![Rive for Angular – interactive showcase (GIF)](https://raw.githubusercontent.com/Grandgular/rive/main/libs/rive-angular-webgl2/docs/rive-showcase.gif)
 
+**[Try the live showcase →](https://grandgular.github.io/rive/)** (state machines, data binding, renderer comparison and a playground for your own `.riv` files).
+
 ## Install
 
 ```bash

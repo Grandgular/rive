@@ -6,6 +6,8 @@ This package targets the **smaller** official runtime [`@rive-app/canvas`](https
 
 ![Rive for Angular – interactive showcase (GIF)](https://raw.githubusercontent.com/Grandgular/rive/main/libs/rive-angular-canvas/docs/rive-showcase.gif)
 
+**[Try the live showcase →](https://grandgular.github.io/rive/)** (state machines, data binding, renderer comparison and a playground for your own `.riv` files).
+
 ## Install
 
 ```bash
